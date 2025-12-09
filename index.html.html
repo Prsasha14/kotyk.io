@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Котик і код від автомата з їжею</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #f3f7ff, #e0ecff);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    #gameContainer {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      max-width: 900px;
+      width: 100%;
+      padding: 20px 24px 28px;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 1.6rem;
+      color: #253270;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #4b5a9c;
+      margin-bottom: 18px;
+      font-size: 0.95rem;
+    }
+
+    .scene {
+      display: flex;
+      gap: 20px;
+      align-items: stretch;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      padding: 16px;
+      background: #f5f6ff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.25s ease;
+    }
+
+    .cat-avatar {
+      width: 140px;
+      height: 140px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 20%, #fff8e5, #ffd48d);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+      position: relative;
+      overflow: visible;
+    }
+
+    .cat-label {
+      font-weight: 600;
+      color: #37447a;
+      text-align: center;
+    }
+
+    /* Фігурка кота у грі */
+    .cat-figure {
+      position: relative;
+      width: 90px;
+      height: 80px;
+      animation: catIdle 1.2s ease-in-out infinite alternate;
+    }
+
+    .cat-body {
+      position: absolute;
+      bottom: 0;
+      left: 10px;
+      width: 70px;
+      height: 45px;
+      background: #ffcf9f;
+      border-radius: 40px 40px 30px 30px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.18);
+    }
+
+    .cat-head {
+      position: absolute;
+      bottom: 32px;
+      left: 18px;
+      width: 46px;
+      height: 40px;
+      background: #ffcf9f;
+      border-radius: 40px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.13);
+    }
+
+    .cat-ear {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: #ffcf9f;
+      transform: rotate(45deg);
+    }
+
+    .cat-ear.left {
+      top: -8px;
+      left: 2px;
+    }
+
+    .cat-ear.right {
+      top: -8px;
+      right: 2px;
+    }
+
+    .cat-ear-inner {
+      position: absolute;
+      inset: 4px;
+      background: #ffb79a;
+      border-radius: 4px;
+    }
+
+    .cat-eye {
+      position: absolute;
+      top: 11px;
+      width: 7px;
+      height: 9px;
+      background: #333;
+      border-radius: 50%;
+    }
+
+    .cat-eye.left {
+      left: 12px;
+    }
+
+    .cat-eye.right {
+      right: 12px;
+    }
+
+    .cat-eye::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.7);
+    }
+
+    .cat-nose {
+      position: absolute;
+      top: 19px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 6px;
+      background: #ff9c8a;
+      border-radius: 50% 50% 60% 60%;
+    }
+
+    .cat-mouth {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      width: 16px;
+      height: 10px;
+      transform: translateX(-50%);
+    }
+
+    .cat-mouth::before,
+    .cat-mouth::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-bottom: 2px solid #aa5b45;
+      border-radius: 0 0 8px 8px;
+      top: 0;
+    }
+
+    .cat-mouth::before {
+      right: 50%;
+      border-right: 2px solid #aa5b45;
+    }
+
+    .cat-mouth::after {
+      left: 50%;
+      border-left: 2px solid #aa5b45;
+    }
+
+    .cat-whisker {
+      position: absolute;
+      top: 20px;
+      width: 14px;
+      height: 1.5px;
+      background: #aa5b45;
+    }
+
+    .cat-whisker.left1 { left: 2px; transform: rotate(-10deg); }
+    .cat-whisker.left2 { left: 2px; top: 24px; transform: rotate(5deg); }
+    .cat-whisker.right1 { right: 2px; transform: rotate(10deg); }
+    .cat-whisker.right2 { right: 2px; top: 24px; transform: rotate(-5deg); }
+
+    .cat-tail {
+      position: absolute;
+      bottom: 18px;
+      right: 0;
+      width: 32px;
+      height: 14px;
+      border-radius: 14px;
+      background: #ffcf9f;
+      transform-origin: left center;
+      animation: tailMove 0.8s ease-in-out infinite alternate;
+    }
+
+    .cat-leg-front {
+      position: absolute;
+      bottom: -4px;
+      width: 12px;
+      height: 16px;
+      background: #ffcf9f;
+      border-radius: 8px;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.18);
+    }
+
+    .cat-leg-front.left { left: 16px; }
+    .cat-leg-front.right { left: 32px; }
+
+    .cat-paw {
+      position: absolute;
+      right: -10px;
+      bottom: 20px;
+      font-size: 26px;
+      opacity: 0;
+      transform: translateX(8px) translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    @keyframes catIdle {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-2px); }
+    }
+
+    @keyframes tailMove {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(12deg); }
+    }
+
+    .cat-pressing .cat-avatar {
+      transform: translateX(6px) translateY(4px);
+    }
+
+    .cat-pressing .cat-figure {
+      animation: catIdle 0.35s ease-in-out infinite;
+    }
+
+    .cat-pressing .cat-paw {
+      opacity: 1;
+      transform: translateX(0) translateY(0);
+    }
+
+    /* АВТОМАТ */
+    .machine {
+      flex: 1.3;
+      background: #dde6ff;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .machine-title {
+      text-align: center;
+      font-weight: 600;
+      color: #263157;
+      font-size: 0.95rem;
+    }
+
+    .machine-body {
+      flex: 1;
+      background: #fdfdff;
+      border-radius: 12px;
+      border: 2px solid #c1cffc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      position: relative;
+    }
+
+    .machine-window {
+      height: 90px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #e5edff, #f9fbff);
+      border: 1px solid #c3cff8;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5);
+    }
+
+    .machine-window::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.35), transparent 50%);
+      pointer-events: none;
+    }
+
+    .can-row {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .can-item {
+      width: 14px;
+      height: 20px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #ffedd5, #f97316);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+      position: relative;
+    }
+
+    .can-item::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 2px;
+      right: 2px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: #e5e7eb;
+    }
+
+    .machine-slot {
+      height: 60px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f4f7ff, #e0e7ff);
+      border: 1px dashed #b6c4ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      color: #4b5a9c;
+      margin-bottom: 6px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .can-icon {
+      font-size: 26px;
+      margin-left: 6px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .machine-keypad {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 6px;
+      transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    }
+
+    .machine-keypad:hover {
+      background: #ecf1ff;
+      box-shadow: inset 0 0 0 1px #cdd8ff;
+      transform: translateY(-1px);
+    }
+
+    .machine-keypad:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 0 0 1px #b8c5ff;
+    }
+
+    .code-display {
+      font-family: "Consolas", "SF Mono", monospace;
+      background: #111827;
+      color: #e5e7eb;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      text-align: center;
+      letter-spacing: 0.1em;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    .press-hint {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: #374151;
+      text-align: center;
+      background: #eef2ff;
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .machine-open .machine-slot {
+      background: #d1fae5;
+      border-style: solid;
+      border-color: #10b981;
+      color: #065f46;
+    }
+
+    .machine-open .machine-slot::after {
+      content: "✔ Автомат відкрито!";
+      margin-left: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #047857;
+    }
+
+    .machine-open .can-icon {
+      animation: bounce 0.6s ease infinite alternate;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-4px); }
+    }
+
+    /* ФІНАЛЬНА АНІМАЦІЯ: консерва летить до котика, котик стрибає */
+    .win-anim .can-icon {
+      animation: canFlyToCat 1.1s ease-out forwards;
+    }
+
+    .win-anim #catWrapper .cat-avatar {
+      animation: catHappyJump 0.55s ease-in-out 3 alternate;
+    }
+
+    @keyframes canFlyToCat {
+      0%   { transform: translate(0,0) scale(1); }
+      60%  { transform: translate(-220px, -10px) scale(1.1); }
+      100% { transform: translate(-230px, 30px) scale(1); }
+    }
+
+    @keyframes catHappyJump {
+      0%   { transform: translateY(0); }
+      50%  { transform: translateY(-10px); }
+      100% { transform: translateY(0); }
+    }
+
+    .panel {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+    }
+
+    .panel-title {
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+    }
+
+    #exerciseText {
+      margin-bottom: 8px;
+      font-size: 1rem;
+      color: #111827;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    textarea {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #cbd5f5;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    button {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 4px 10px rgba(79,70,229,0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(79,70,229,0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 6px rgba(79,70,229,0.25);
+      opacity: 0.9;
+    }
+
+    .secondary-btn {
+      background: #e5e7eb;
+      color: #111827;
+      box-shadow: none;
+    }
+
+    .feedback {
+      font-size: 0.85rem;
+      min-height: 1.1em;
+    }
+
+    .feedback.ok {
+      color: #15803d;
+    }
+
+    .feedback.err {
+      color: #b91c1c;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #endScreen {
+      text-align: center;
+    }
+
+    #timeResult {
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 6px;
+    }
+
+    #startScreen {
+      text-align: center;
+    }
+
+    #startScreen p {
+      font-size: 0.9rem;
+      color: #4b5563;
+      margin-bottom: 10px;
+    }
+
+    .info-note {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 8px;
+      text-align: left;
+      word-break: break-all;
+    }
+
+    #livesDisplay {
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: #111827;
+    }
+
+    .lives-hearts {
+      color: #ef4444;
+      font-size: 1rem;
+      margin-left: 4px;
+    }
+
+    @media (max-width: 720px) {
+      .scene {
+        flex-direction: column;
+      }
+    }
+
+    /* ===== ІНТРО-МУЛЬТИК поверх гри ===== */
+    #introOverlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #ffffff 0, #e0ecff 45%, #b1c5ff 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    #introOverlay.hidden {
+      display: none;
+    }
+
+    .intro-inner {
+      max-width: 900px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    .intro-title {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 8px;
+    }
+
+    .intro-subtitle {
+      text-align: center;
+      font-size: 0.95rem;
+      color: #374151;
+      margin-bottom: 16px;
+    }
+
+    .intro-scene {
+      position: relative;
+      height: 220px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #fdfdff 0, #e5f0ff 55%, #c4ddff 56%, #98c2ff 100%);
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(15,23,42,0.25);
+    }
+
+    .intro-ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 60px;
+      background: linear-gradient(180deg, #c4ddff, #8fb2ff);
+    }
+
+    .intro-machine {
+      position: absolute;
+      right: 70px;
+      bottom: 20px;
+      width: 130px;
+      height: 170px;
+      border-radius: 14px;
+      background: #dde6ff;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+      padding: 8px;
+      animation: introMachineGlow 1.6s ease-in-out infinite alternate;
+    }
+
+    .intro-machine-top {
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1f2937;
+      margin-bottom: 4px;
+    }
+
+    .intro-machine-window {
+      height: 80px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #e5edff, #f9fbff);
+      border: 1px solid #c3cff8;
+      padding: 4px 6px;
+      margin-bottom: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .intro-machine-window::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.35), transparent 50%);
+      pointer-events: none;
+    }
+
+    .intro-can-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .intro-can {
+      width: 12px;
+      height: 18px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #ffedd5, #f97316);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .intro-slot {
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f4f7ff, #e0e7ff);
+      border: 1px dashed #93a5ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      color: #374151;
+      position: relative;
+      overflow: visible;
+    }
+
+    .intro-slot-can {
+      position: absolute;
+      top: -26px;
+      width: 20px;
+      height: 26px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #fed7aa, #fb923c);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.35);
+      animation: introCanDrop 2s ease-out infinite;
+    }
+
+    .intro-slot-can::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 3px;
+      right: 3px;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: #e5e7eb;
+    }
+
+    @keyframes introMachineGlow {
+      from { box-shadow: 0 8px 18px rgba(37,99,235,0.55); transform: translateY(0); }
+      to   { box-shadow: 0 10px 26px rgba(59,130,246,0.8); transform: translateY(-2px); }
+    }
+
+    @keyframes introCanDrop {
+      0%   { transform: translateY(-40px); opacity: 0; }
+      30%  { transform: translateY(0); opacity: 1; }
+      60%  { transform: translateY(0); opacity: 1; }
+      85%  { transform: translateY(40px); opacity: 0; }
+      100% { transform: translateY(40px); opacity: 0; }
+    }
+
+    .intro-cat-wrap {
+      position: absolute;
+      left: -120px;
+      bottom: 18px;
+      width: 110px;
+      height: 110px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      animation: introCatWalkPath 4s ease-out forwards;
+    }
+
+    @keyframes introCatWalkPath {
+      0%   { transform: translateX(0); }
+      40%  { transform: translateX(210px); }
+      65%  { transform: translateX(220px); }
+      100% { transform: translateX(220px); }
+    }
+
+    .intro-cat {
+      width: 90px;
+      height: 80px;
+      position: relative;
+    }
+
+    .intro-cat-body {
+      position: absolute;
+      bottom: 0;
+      left: 10px;
+      width: 70px;
+      height: 45px;
+      background: #ffcf9f;
+      border-radius: 40px 40px 30px 30px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+      animation: introCatBob 0.4s ease-in-out infinite alternate;
+    }
+
+    .intro-cat-head {
+      position: absolute;
+      bottom: 32px;
+      left: 18px;
+      width: 46px;
+      height: 40px;
+      background: #ffcf9f;
+      border-radius: 40px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    }
+
+    .intro-cat-ear {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: #ffcf9f;
+      transform: rotate(45deg);
+    }
+
+    .intro-cat-ear.left {
+      top: -8px;
+      left: 2px;
+    }
+
+    .intro-cat-ear.right {
+      top: -8px;
+      right: 2px;
+    }
+
+    .intro-cat-ear-inner {
+      position: absolute;
+      inset: 4px;
+      background: #ffb79a;
+      border-radius: 4px;
+    }
+
+    .intro-cat-eye {
+      position: absolute;
+      top: 11px;
+      width: 7px;
+      height: 9px;
+      background: #333;
+      border-radius: 50%;
+    }
+
+    .intro-cat-eye.left {
+      left: 12px;
+    }
+
+    .intro-cat-eye.right {
+      right: 12px;
+    }
+
+    .intro-cat-eye::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.7);
+    }
+
+    .intro-cat-nose {
+      position: absolute;
+      top: 19px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 6px;
+      background: #ff9c8a;
+      border-radius: 50% 50% 60% 60%;
+    }
+
+    .intro-cat-mouth {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      width: 16px;
+      height: 10px;
+      transform: translateX(-50%);
+    }
+
+    .intro-cat-mouth::before,
+    .intro-cat-mouth::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-bottom: 2px solid #aa5b45;
+      border-radius: 0 0 8px 8px;
+      top: 0;
+    }
+
+    .intro-cat-mouth::before {
+      right: 50%;
+      border-right: 2px solid #aa5b45;
+    }
+
+    .intro-cat-mouth::after {
+      left: 50%;
+      border-left: 2px solid #aa5b45;
+    }
+
+    .intro-cat-leg {
+      position: absolute;
+      bottom: -4px;
+      width: 12px;
+      height: 16px;
+      background: #ffcf9f;
+      border-radius: 8px;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.3);
+    }
+
+    .intro-cat-leg.left {
+      left: 16px;
+      animation: introLegLeft 0.4s ease-in-out infinite;
+    }
+
+    .intro-cat-leg.right {
+      left: 32px;
+      animation: introLegRight 0.4s ease-in-out infinite;
+    }
+
+    .intro-cat-tail {
+      position: absolute;
+      bottom: 18px;
+      right: 0;
+      width: 32px;
+      height: 14px;
+      border-radius: 14px;
+      background: #ffcf9f;
+      transform-origin: left center;
+      animation: introTailMove 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes introCatBob {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-4px); }
+    }
+
+    @keyframes introLegLeft {
+      0%   { transform: translateY(0); }
+      50%  { transform: translateY(-4px); }
+      100% { transform: translateY(0); }
+    }
+
+    @keyframes introLegRight {
+      0%   { transform: translateY(-4px); }
+      50%  { transform: translateY(0); }
+      100% { transform: translateY(-4px); }
+    }
+
+    @keyframes introTailMove {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(15deg); }
+    }
+
+    .intro-speech {
+      position: absolute;
+      left: 120px;
+      top: 30px;
+      min-width: 120px;
+      max-width: 200px;
+      padding: 8px 10px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+      font-size: 0.9rem;
+      color: #111827;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: introSpeechIn 1s ease-out forwards 1.2s;
+    }
+
+    .intro-speech::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 16px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      transform: rotate(45deg);
+      box-shadow: 3px 3px 6px rgba(0,0,0,0.08);
+    }
+
+    @keyframes introSpeechIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .intro-controls {
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .intro-skip-note {
+      font-size: 0.8rem;
+      color: #4b5563;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ІНТРО-МУЛЬТИК -->
+<div id="introOverlay">
+  <div class="intro-inner">
+    <div class="intro-title">Котик шукає смаколик у автоматі</div>
+    <div class="intro-subtitle">Подивись маленький мультик, а потім перейдемо до гри 🐱🥫</div>
+    <div class="intro-scene">
+      <div class="intro-ground"></div>
+
+      <div class="intro-machine">
+        <div class="intro-machine-top">Автомат з їжею</div>
+        <div class="intro-machine-window">
+          <div class="intro-can-row">
+            <div class="intro-can"></div>
+            <div class="intro-can"></div>
+            <div class="intro-can"></div>
+          </div>
+          <div class="intro-can-row">
+            <div class="intro-can"></div>
+            <div class="intro-can"></div>
+            <div class="intro-can"></div>
+          </div>
+        </div>
+        <div class="intro-slot">
+          Ласощі котика
+          <div class="intro-slot-can"></div>
+        </div>
+      </div>
+
+      <div class="intro-cat-wrap">
+        <div class="intro-cat">
+          <div class="intro-cat-body"></div>
+          <div class="intro-cat-head">
+            <div class="intro-cat-ear left">
+              <div class="intro-cat-ear-inner"></div>
+            </div>
+            <div class="intro-cat-ear right">
+              <div class="intro-cat-ear-inner"></div>
+            </div>
+            <div class="intro-cat-eye left"></div>
+            <div class="intro-cat-eye right"></div>
+            <div class="intro-cat-nose"></div>
+            <div class="intro-cat-mouth"></div>
+          </div>
+          <div class="intro-cat-leg left"></div>
+          <div class="intro-cat-leg right"></div>
+          <div class="intro-cat-tail"></div>
+        </div>
+      </div>
+
+      <div class="intro-speech">
+        Ого! Автомат з консервами!<br>Як же дістати мій смаколик?.. 😺
+      </div>
+    </div>
+
+    <div class="intro-controls">
+      <button id="skipIntroBtn">Перейти до гри</button>
+      <div class="intro-skip-note">Мультик завершиться автоматично через кілька секунд або натисни кнопку.</div>
+    </div>
+  </div>
+</div>
+
+<div id="gameContainer">
+  <h1>Котик і автомат з їжею</h1>
+  <div class="subtitle">
+    Розв’яжи вирази, дізнайся код і допоможи котику дістати свою консерву! 🐱🥫
+  </div>
+
+  <div class="scene">
+    <div class="cat" id="catWrapper">
+      <div class="cat-avatar">
+        <div class="cat-figure">
+          <div class="cat-body"></div>
+          <div class="cat-head">
+            <div class="cat-ear left">
+              <div class="cat-ear-inner"></div>
+            </div>
+            <div class="cat-ear right">
+              <div class="cat-ear-inner"></div>
+            </div>
+            <div class="cat-eye left"></div>
+            <div class="cat-eye right"></div>
+            <div class="cat-nose"></div>
+            <div class="cat-mouth"></div>
+            <div class="cat-whisker left1"></div>
+            <div class="cat-whisker left2"></div>
+            <div class="cat-whisker right1"></div>
+            <div class="cat-whisker right2"></div>
+          </div>
+          <div class="cat-tail"></div>
+          <div class="cat-leg-front left"></div>
+          <div class="cat-leg-front right"></div>
+        </div>
+        <div class="cat-paw">🐾</div>
+      </div>
+      <div class="cat-label">
+        Котик біля автомата
+      </div>
+    </div>
+
+    <div class="machine" id="machine">
+      <div class="machine-title">Автомат з їжею</div>
+      <div class="machine-body">
+        <div class="machine-window">
+          <div class="can-row">
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+          </div>
+          <div class="can-row">
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+          </div>
+          <div class="can-row">
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+            <div class="can-item"></div>
+          </div>
+        </div>
+
+        <div class="machine-slot">
+          Консерва котика
+          <span class="can-icon">🥫</span>
+        </div>
+
+        <div class="machine-keypad" id="machineKeypad">
+          <div class="code-display" id="codeDisplay">
+            Код: _ _ _
+          </div>
+          <div class="hint">
+            Цифри коду ховаються у відповідях прикладів (остання цифра кожної відповіді 😉)
+          </div>
+        </div>
+        <div class="press-hint" id="pressHint">
+          Котик тисне лапками на віконечко з цифрами → натисни тут, щоб з’явилось завдання ✋
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Стартовий екран -->
+  <div id="startScreen" class="panel">
+    <div class="panel-title">Як грати</div>
+    <p>
+      Котик хоче дістати консерву з автомата. Щоб він відкрився, потрібно ввести правильний код.<br>
+      Розв’язуй приклади — з відповідей ти дізнаєшся цифри коду. У тебе є <strong>3 життя</strong>.<br>
+      Після натискання «Почати гру» клацни по віконечку з кодом, щоб котик почав тиснути лапками.
+    </p>
+    <div class="input-row" style="justify-content:center; gap:10px;">
+      <button id="startBtn">Почати гру</button>
+      <button id="teacherModeBtn" class="secondary-btn">Режим вчителя</button>
+    </div>
+    <div class="info-note">
+      <strong>Для вчителя:</strong> натисніть «Режим вчителя», щоб ввести свої приклади прямо в грі
+      та згенерувати посилання для учнів.
+    </div>
+  </div>
+
+  <!-- Панель вчителя -->
+  <div id="teacherPanel" class="panel hidden">
+    <div class="panel-title">Режим вчителя</div>
+    <p style="font-size:0.9rem; color:#374151; text-align:left;">
+      Введіть завдання для учнів. Кожен приклад — з нового рядка у форматі:<br>
+      <code>вираз;відповідь</code><br>
+      Наприклад:<br>
+      <code>12 + 7 =;19</code><br>
+      <code>30 - 6 =;24</code><br>
+      <code>7 × 5 =;35</code>
+    </p>
+    <textarea id="teacherTasks"></textarea>
+    <div class="input-row" style="margin-top:6px;">
+      <button id="applyTasksBtn">Застосувати завдання</button>
+      <button id="cancelTeacherBtn" class="secondary-btn">Скасувати</button>
+    </div>
+    <div id="teacherFeedback" class="feedback"></div>
+
+    <div class="input-row" style="margin-top:10px;">
+      <button id="generateLinkBtn">Згенерувати посилання для учнів</button>
+    </div>
+    <div id="linkOutput" class="info-note"></div>
+  </div>
+
+  <!-- Панель з прикладами -->
+  <div id="exercisePanel" class="panel hidden">
+    <div class="panel-title">Розв’яжи приклади, щоб дізнатися код</div>
+    <div id="livesDisplay"></div>
+    <div id="exerciseText"></div>
+    <div class="input-row">
+      <input type="number" id="answerInput" placeholder="Введи відповідь">
+      <button id="answerBtn">Готово</button>
+    </div>
+    <div id="exerciseFeedback" class="feedback"></div>
+  </div>
+
+  <!-- Введення коду -->
+  <div id="codePanel" class="panel hidden">
+    <div class="panel-title">Введи код автомата</div>
+    <div id="codeInstruction" style="font-size:0.9rem; margin-bottom:6px;">
+      Подивись на панель коду на автоматі та введи всі цифри підряд.
+    </div>
+    <div class="input-row">
+      <input type="text" id="codeInput" placeholder="Наприклад: 395" maxlength="10">
+      <button id="codeBtn">Відкрити автомат</button>
+      <button id="showHintBtn" class="secondary-btn">Підказка</button>
+    </div>
+    <div id="codeFeedback" class="feedback"></div>
+  </div>
+
+  <!-- Кінцевий екран -->
+  <div id="endScreen" class="panel hidden">
+    <div id="endTitle" class="panel-title">Молодець! 🎉</div>
+    <p id="timeResult"></p>
+    <p id="endMessage">Котик отримав свою консерву й дуже тобі дякує! 😺🥫</p>
+    <button id="restartBtn">Зіграти ще раз</button>
+  </div>
+</div>
+
+<script>
+  /* ====== ЗВУКИ (Web Audio API) ====== */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+  }
+
+  function playBeep(freq, duration, type = 'sine', volume = 0.2, delay = 0) {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+
+    const now = ctx.currentTime + delay;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+    gain.gain.linearRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+  }
+
+  function playClickSound() {
+    playBeep(700, 0.06, 'square', 0.12);
+  }
+
+  function playSuccessSound() {
+    playBeep(800, 0.08, 'triangle', 0.15);
+    playBeep(1000, 0.1, 'triangle', 0.18, 0.07);
+  }
+
+  function playErrorSound() {
+    playBeep(220, 0.12, 'sawtooth', 0.18);
+    playBeep(180, 0.12, 'sawtooth', 0.18, 0.09);
+  }
+
+  function playMeowSound() {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    const now = ctx.currentTime;
+
+    osc.frequency.setValueAtTime(600, now);
+    osc.frequency.linearRampToValueAtTime(400, now + 0.2);
+    osc.frequency.linearRampToValueAtTime(500, now + 0.35);
+
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.02);
+    gain.gain.linearRampToValueAtTime(0.0, now + 0.4);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.45);
+  }
+
+  /* ====== КОДУВАННЯ/ДЕКОДУВАННЯ ДЛЯ ПОСИЛАННЯ ЗАВДАНЬ ====== */
+  function toBase64Unicode(str) {
+    return btoa(
+      encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function(match, p1) {
+        return String.fromCharCode('0x' + p1);
+      })
+    );
+  }
+
+  function fromBase64Unicode(str) {
+    return decodeURIComponent(
+      Array.prototype.map.call(atob(str), function(c) {
+        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join('')
+    );
+  }
+
+  /* ====== ЛОГІКА ГРИ ====== */
+
+  let exercises = [
+    { question: "12 + 7 =",  answer: 19 },
+    { question: "30 - 6 =",  answer: 24 },
+    { question: "7 × 5 =",   answer: 35 }
+  ];
+
+  // Режим: teacher / student (за замовчуванням teacher)
+  const params = new URLSearchParams(window.location.search);
+  const role = params.get('role') || 'teacher';
+  const isTeacher = (role === 'teacher');
+
+  // Завантажити завдання з параметра ?data=...
+  function loadExercisesFromLink() {
+    const dataParam = params.get('data');
+    if (dataParam) {
+      try {
+        const jsonStr = fromBase64Unicode(dataParam);
+        const parsed = JSON.parse(jsonStr);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          exercises = parsed;
+        }
+      } catch (e) {
+        console.warn("Не вдалося прочитати завдання з посилання.", e);
+      }
+    }
+  }
+
+  loadExercisesFromLink();
+
+  const startBtn = document.getElementById('startBtn');
+  const teacherModeBtn = document.getElementById('teacherModeBtn');
+  const startScreen = document.getElementById('startScreen');
+
+  const teacherPanel = document.getElementById('teacherPanel');
+  const teacherTasks = document.getElementById('teacherTasks');
+  const applyTasksBtn = document.getElementById('applyTasksBtn');
+  const cancelTeacherBtn = document.getElementById('cancelTeacherBtn');
+  const teacherFeedback = document.getElementById('teacherFeedback');
+  const generateLinkBtn = document.getElementById('generateLinkBtn');
+  const linkOutput = document.getElementById('linkOutput');
+
+  const exercisePanel = document.getElementById('exercisePanel');
+  const exerciseText = document.getElementById('exerciseText');
+  const answerInput = document.getElementById('answerInput');
+  const answerBtn = document.getElementById('answerBtn');
+  const exerciseFeedback = document.getElementById('exerciseFeedback');
+  const livesDisplay = document.getElementById('livesDisplay');
+
+  const codePanel = document.getElementById('codePanel');
+  const codeInput = document.getElementById('codeInput');
+  const codeBtn = document.getElementById('codeBtn');
+  const codeFeedback = document.getElementById('codeFeedback');
+  const showHintBtn = document.getElementById('showHintBtn');
+
+  const endScreen = document.getElementById('endScreen');
+  const endTitle = document.getElementById('endTitle');
+  const endMessage = document.getElementById('endMessage');
+  const timeResult = document.getElementById('timeResult');
+  const restartBtn = document.getElementById('restartBtn');
+
+  const codeDisplay = document.getElementById('codeDisplay');
+  const machine = document.getElementById('machine');
+  const machineKeypad = document.getElementById('machineKeypad');
+  const pressHint = document.getElementById('pressHint');
+  const catWrapper = document.getElementById('catWrapper');
+
+  const introOverlay = document.getElementById('introOverlay');
+  const skipIntroBtn = document.getElementById('skipIntroBtn');
+
+  // У режимі учня ховаємо кнопку "Режим вчителя"
+  if (!isTeacher) {
+    teacherModeBtn.style.display = 'none';
+  }
+
+  let currentIndex = 0;
+  let codeDigits = [];
+  let correctCode = "";
+  let startTime = null;
+  let finished = false;
+  let lives = 3;
+  let exercisesStarted = false;
+
+  function resetGameState() {
+    currentIndex = 0;
+    codeDigits = [];
+    correctCode = "";
+    finished = false;
+    startTime = null;
+    lives = 3;
+    exercisesStarted = false;
+
+    updateCodeDisplay();
+    updateLivesDisplay();
+
+    exerciseFeedback.textContent = "";
+    exerciseFeedback.className = "feedback";
+    codeFeedback.textContent = "";
+    codeFeedback.className = "feedback";
+    teacherFeedback.textContent = "";
+    teacherFeedback.className = "feedback";
+
+    codeInput.value = "";
+    answerInput.value = "";
+    machine.classList.remove('machine-open');
+    pressHint.classList.remove('hidden');
+    catWrapper.classList.remove('cat-pressing');
+    document.body.classList.remove('win-anim');
+  }
+
+  function formatTime(ms) {
+    const totalSec = Math.round(ms / 1000);
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    if (min === 0) {
+      return `${sec} с`;
+    } else {
+      return `${min} хв ${sec.toString().padStart(2, '0')} с`;
+    }
+  }
+
+  function updateCodeDisplay() {
+    if (codeDigits.length === 0) {
+      codeDisplay.textContent = "Код: _ _ _";
+    } else {
+      codeDisplay.textContent = "Код: " + codeDigits.join(" ");
+    }
+  }
+
+  function updateLivesDisplay() {
+    const hearts = "❤️".repeat(lives);
+    const missing = "♡".repeat(3 - lives);
+    livesDisplay.innerHTML = `Життя: <span class="lives-hearts">${hearts}${missing}</span>`;
+  }
+
+  function showExercise() {
+    if (currentIndex >= exercises.length) {
+      correctCode = codeDigits.join("");
+      exercisePanel.classList.add('hidden');
+      codePanel.classList.remove('hidden');
+      codeInput.focus();
+      return;
+    }
+    const ex = exercises[currentIndex];
+    exerciseText.textContent = `Приклад ${currentIndex + 1} з ${exercises.length}:  ${ex.question}`;
+    answerInput.value = "";
+    answerInput.focus();
+    exerciseFeedback.textContent = "";
+    exerciseFeedback.className = "feedback";
+  }
+
+  function handleAnswer() {
+    if (finished || !exercisesStarted) return;
+    const ex = exercises[currentIndex];
+    let value = answerInput.value.trim();
+
+    playClickSound();
+
+    if (value === "") {
+      exerciseFeedback.textContent = "Введи відповідь 🙂";
+      exerciseFeedback.className = "feedback err";
+      return;
+    }
+
+    const userAnswer = Number(value);
+    if (Number.isNaN(userAnswer)) {
+      exerciseFeedback.textContent = "Відповідь має бути числом.";
+      exerciseFeedback.className = "feedback err";
+      return;
+    }
+
+    if (userAnswer === ex.answer) {
+      exerciseFeedback.textContent = "Правильно! Ще одна цифра коду відкрита 🟢";
+      exerciseFeedback.className = "feedback ok";
+      playSuccessSound();
+
+      const lastDigit = String(userAnswer).slice(-1);
+      codeDigits.push(lastDigit);
+      updateCodeDisplay();
+
+      currentIndex++;
+      setTimeout(showExercise, 800);
+    } else {
+      lives--;
+      updateLivesDisplay();
+      playErrorSound();
+
+      if (lives <= 0) {
+        exerciseFeedback.textContent = "Неправильно. Життя закінчилися 💔";
+        exerciseFeedback.className = "feedback err";
+        setTimeout(gameOver, 800);
+      } else {
+        exerciseFeedback.textContent = `Поки що ні. Спробуй ще раз. Залишилось життів: ${lives}`;
+        exerciseFeedback.className = "feedback err";
+      }
+    }
+  }
+
+  function handleCodeSubmit() {
+    if (finished || !exercisesStarted) return;
+    const attemptRaw = codeInput.value.trim();
+    playClickSound();
+
+    if (attemptRaw === "") {
+      codeFeedback.textContent = "Спочатку введи код 🙂";
+      codeFeedback.className = "feedback err";
+      return;
+    }
+    const attempt = attemptRaw.replace(/\s+/g, "");
+
+    if (attempt === correctCode) {
+      openMachine();
+    } else {
+      lives--;
+      updateLivesDisplay();
+      playErrorSound();
+      if (lives <= 0) {
+        codeFeedback.textContent = "Код неправильний. Життя закінчилися 💔";
+        codeFeedback.className = "feedback err";
+        setTimeout(gameOver, 800);
+      } else {
+        codeFeedback.textContent = `Код неправильний. Спробуй ще раз. Залишилось життів: ${lives}`;
+        codeFeedback.className = "feedback err";
+      }
+    }
+  }
+
+  function openMachine() {
+    if (finished) return;
+    finished = true;
+    machine.classList.add('machine-open');
+    codeFeedback.textContent = "Код вірний! Автомат відкрився 🥳";
+    codeFeedback.className = "feedback ok";
+    playSuccessSound();
+    playMeowSound();
+
+    // фінальна анімація
+    document.body.classList.add('win-anim');
+
+    const endTime = performance.now();
+    const elapsed = endTime - startTime;
+
+    setTimeout(() => {
+      document.body.classList.remove('win-anim');
+      codePanel.classList.add('hidden');
+      endScreen.classList.remove('hidden');
+      endTitle.textContent = "Молодець! 🎉";
+      endMessage.textContent = "Котик отримав свою консерву й дуже тобі дякує! 😺🥫";
+      timeResult.textContent = "Твій час: " + formatTime(elapsed);
+    }, 1300);
+  }
+
+  function gameOver() {
+    if (finished) return;
+    finished = true;
+
+    const endTime = performance.now();
+    const elapsed = endTime - startTime;
+
+    exercisePanel.classList.add('hidden');
+    codePanel.classList.add('hidden');
+    endScreen.classList.remove('hidden');
+
+    endTitle.textContent = "Сьогодні не вийшло 😿";
+    endMessage.textContent = "Котик не отримав консерву цього разу, але ти можеш спробувати ще раз!";
+    timeResult.textContent = "Твій час: " + formatTime(elapsed);
+  }
+
+  function startGame() {
+    playClickSound();
+    resetGameState();
+    startScreen.classList.add('hidden');
+    teacherPanel.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    codePanel.classList.add('hidden');
+    exercisePanel.classList.add('hidden');
+  }
+
+  function restartGame() {
+    playClickSound();
+    resetGameState();
+    endScreen.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+  }
+
+  function beginExercises() {
+    if (finished || exercisesStarted) return;
+    playClickSound();
+    exercisesStarted = true;
+    catWrapper.classList.add('cat-pressing');
+    pressHint.classList.add('hidden');
+    exercisePanel.classList.remove('hidden');
+    startTime = performance.now();
+    showExercise();
+  }
+
+  function showHint() {
+    playClickSound();
+    if (!correctCode) {
+      codeFeedback.textContent = "Спочатку розв’яжи всі приклади, щоб з’явився повний код.";
+      codeFeedback.className = "feedback err";
+      return;
+    }
+    codeFeedback.textContent = `Підказка: правильний код — ${correctCode}`;
+    codeFeedback.className = "feedback ok";
+  }
+
+  // Режим вчителя
+  function openTeacherMode() {
+    playClickSound();
+    teacherPanel.classList.remove('hidden');
+    startScreen.classList.add('hidden');
+
+    const lines = exercises.map(ex => `${ex.question};${ex.answer}`).join("\n");
+    teacherTasks.value = lines;
+    teacherFeedback.textContent = "";
+    teacherFeedback.className = "feedback";
+    linkOutput.textContent = "";
+  }
+
+  function closeTeacherMode() {
+    playClickSound();
+    teacherPanel.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+  }
+
+  function applyTeacherTasks() {
+    playClickSound();
+    const text = teacherTasks.value.trim();
+    if (!text) {
+      teacherFeedback.textContent = "Поле порожнє. Введіть хоча б один приклад.";
+      teacherFeedback.className = "feedback err";
+      return;
+    }
+
+    const lines = text.split("\n");
+    const newExercises = [];
+    for (let line of lines) {
+      line = line.trim();
+      if (!line) continue;
+      const parts = line.split(";");
+      if (parts.length !== 2) {
+        teacherFeedback.textContent = "Помилка у форматі. Кожен рядок має бути у форматі: вираз;відповідь";
+        teacherFeedback.className = "feedback err";
+        return;
+      }
+      const question = parts[0].trim();
+      const answerStr = parts[1].trim();
+      const ansNum = Number(answerStr);
+      if (!question || Number.isNaN(ansNum)) {
+        teacherFeedback.textContent = "Перевірте, що всі відповіді — це числа.";
+        teacherFeedback.className = "feedback err";
+        return;
+      }
+      newExercises.push({ question, answer: ansNum });
+    }
+
+    if (newExercises.length === 0) {
+      teacherFeedback.textContent = "Не вдалося прочитати жодного прикладу.";
+      teacherFeedback.className = "feedback err";
+      return;
+    }
+
+    exercises = newExercises;
+    teacherFeedback.textContent = "Завдання збережені! Тепер можна згенерувати посилання для учнів.";
+    teacherFeedback.className = "feedback ok";
+  }
+
+  function generateStudentLink() {
+    playClickSound();
+    try {
+      const dataStr = JSON.stringify(exercises);
+      const encoded = toBase64Unicode(dataStr);
+      const baseUrl = window.location.origin + window.location.pathname;
+      const link = `${baseUrl}?role=student&data=${encoded}`;
+      linkOutput.textContent = "Посилання для учнів: " + link;
+    } catch (e) {
+      linkOutput.textContent = "Сталася помилка при створенні посилання.";
+    }
+  }
+
+  // ІНТРО: завершення мультика
+  function endIntro() {
+    if (!introOverlay.classList.contains('hidden')) {
+      introOverlay.classList.add('hidden');
+    }
+  }
+
+  setTimeout(endIntro, 7000);
+  skipIntroBtn.addEventListener('click', () => {
+    playClickSound();
+    endIntro();
+  });
+
+  // Автостарт для учнів: пропускаємо мультик і одразу запускаємо гру
+  window.addEventListener('load', () => {
+    if (!isTeacher) {
+      endIntro();
+      startGame();   // старт без натискання кнопки
+    }
+  });
+
+  // Події гри
+  startBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', restartGame);
+
+  if (isTeacher) {
+    teacherModeBtn.addEventListener('click', openTeacherMode);
+    cancelTeacherBtn.addEventListener('click', closeTeacherMode);
+    applyTasksBtn.addEventListener('click', applyTeacherTasks);
+    generateLinkBtn.addEventListener('click', generateStudentLink);
+  }
+
+  answerBtn.addEventListener('click', handleAnswer);
+  codeBtn.addEventListener('click', handleCodeSubmit);
+  showHintBtn.addEventListener('click', showHint);
+
+  machineKeypad.addEventListener('click', () => {
+    if (!startTime && !exercisesStarted && !finished) {
+      beginExercises();
+    }
+  });
+
+  answerInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      handleAnswer();
+    }
+  });
+
+  codeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      handleCodeSubmit();
+    }
+  });
+</script>
+</body>
+</html>
